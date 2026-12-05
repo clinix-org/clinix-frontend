@@ -1,8 +1,8 @@
 /** Preserve the decimal value when converting the form text to the JSON number. */
 export function parseMedicationDosage(value: string): number {
-  const match = /^(\d*)(?:\.(\d*))?$/.exec(value.trim());
+  const match = /^(\d*)(?:[.,](\d*))?$/.exec(value.trim());
   if (!match || (!match[1] && !match[2])) {
-    throw new Error('Informe uma dosagem decimal válida (ex.: 0.25).');
+    throw new Error('Informe uma dosagem válida com ponto ou vírgula decimal, sem separador de milhar (ex.: 500,5).');
   }
 
   const integer = (match[1] || '0').replace(/^0+(?=\d)/, '');

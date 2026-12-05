@@ -307,12 +307,9 @@ export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
                   <input
                     id={`dosage-${row.id}`}
                     data-testid='medications-ingredient-dosage-input'
-                    type='number'
+                    type='text'
                     inputMode='decimal'
                     required
-                    min='0.000001'
-                    max='999999999999.999999'
-                    step='0.000001'
                     value={row.dosage}
                     onChange={event =>
                       updateIngredient(row.id, 'dosage', event.target.value)

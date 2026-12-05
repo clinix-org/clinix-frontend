@@ -226,6 +226,9 @@ configuração concreta quando ela for adotada; este guia não configura CI/CD.
 
 ## Validação da dosagem de medicamentos
 
+- O campo de dosagem usa `type="text"` e `inputMode="decimal"` para preservar
+  vírgulas digitadas ou coladas. Aceite ponto ou vírgula como único separador
+  decimal; rejeite separadores misturados, sem remover caracteres silenciosamente.
 - `parseMedicationDosage` valida os limites e bloqueia conversões que alterem o
   decimal digitado. Mantenha `dosage` numérico no JSON e não arredonde silenciosamente.
 - Execute `npm run test:medications` ao alterar esse fluxo. Usa o testador nativo
