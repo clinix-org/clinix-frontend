@@ -99,8 +99,14 @@ quando há muitas páginas, conforme a janela de navegação existente.
 | `medications-submit-button` | Cadastrar / Cadastrando..., com o mesmo Test ID |
 
 O formulário apresenta `data-state="idle"` ou `"saving"` e o total de itens em
-`data-ingredient-count`. Os controles mantêm `required`, `min`, `max`, `step` e
-`disabled`.
+`data-ingredient-count`. Os controles mantêm `required` e `disabled`. Dosagem usa `type="text"` e
+`inputMode="decimal"`; limites numéricos são validados por `parseMedicationDosage`.
+Teste a digitação sequencial de `500,5`, `999,9` e `33,3`, além de colagem e
+valores com ponto. O campo deve manter o separador, e o POST deve enviar
+respectivamente `500.5`, `999.9` e `33.3`. A lista apresenta `500,5 mg`,
+`999,9 mg` e `33,3 mg`. `1.000,5`, `1,000.5` e separadores repetidos devem
+exibir alerta e impedir o POST. Validar em Chromium pt-BR e en-US, inclusive
+na segunda linha de princípio ativo e nos limites de 12 inteiros/6 decimais.
 
 Os balões de validação nativa do navegador não pertencem ao DOM da aplicação e
 não recebem Test IDs. Consulte o campo e confira `validity`, `validationMessage`
@@ -277,3 +283,20 @@ Conferir seletores de cadastro
 - Não use dados pessoais ou textos digitados pelo usuário para gerar seletores.
 - Mantenha o escopo das células e dos princípios ativos.
 - Seletores opcionais não devem gerar atributos `undefined-*` nas outras telas.
+
+## Validação do SCRUM-48 em 02/12/2026
+
+Frontend em Docker na porta 8091, com administrador autenticado.
+
+- Rodada 1 por digitação sequencial: `500,5` foi preservado no campo e salvo
+  como `500.5`. API e listagem confirmaram `500,5 mg`.
+- Rodada 2 com composição: `999,9`, `33,3` e `0.25` foram salvos como
+  `999.9`, `33.3` e `0.25`. Lista e toast exibiram
+  `999,9 mg + 33,3 mg + 0,25 g`.
+- Colagem de `500,5` preservou o texto. `1.000,5` e `0,0000001` exibiram
+  alertas, e o nome usado no teste inválido não foi encontrado na API.
+- Os dois registros fictícios foram conferidos pela API e removidos ao final.
+- Lint, builds de desenvolvimento/produção e 47 testes numéricos aprovados.
+
+As rodadas foram executadas no navegador integrado Chromium. A matriz com
+Chromium configurado separadamente em pt-BR e en-US permanece no roteiro de QA.

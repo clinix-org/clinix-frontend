@@ -314,7 +314,10 @@ Encontrou um problema, identificou um bug ou tem alguma dúvida relacionada ao
 Execute `npm run test:medications` com Node.js 26. A suíte usa `node:test` e
 verifica dosagens positivas, limites, valores inválidos e perda de precisão. O
 formulário bloqueia o envio quando o número JSON seria diferente do decimal
-digitado, mantendo o contrato da API. Use escrita decimal comum, como `0.25`.
+digitado, mantendo o contrato da API. Use escrita decimal com ponto ou vírgula, como `0.25` ou `0,25`.
+O campo preserva o texto digitado ou colado. Um único separador é interpretado
+como decimal; formatos com separadores de milhar ou separadores misturados são
+rejeitados. O payload continua usando número JSON, como `500.5` para `500,5`.
 
 Após cadastrar um medicamento, a busca é limpa e o frontend consulta a
 quantidade atual de páginas para abrir a última página da ordenação existente
