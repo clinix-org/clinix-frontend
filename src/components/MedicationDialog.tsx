@@ -16,6 +16,8 @@ interface Props {
   options: MedicationOptions;
   onClose: () => void;
   onCreated: (medication: Medication) => void;
+  onUpdate: (medication: Medication) => void;
+  medication?: Medication | null;
 }
 
 interface IngredientRow {
@@ -89,7 +91,7 @@ function OptionSelect({
   );
 }
 
-export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
+export const MedicationDialog = ({ options, onClose, onCreated, onUpdate, medication }: Props) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const savingRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -101,6 +103,17 @@ export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
   const [ingredients, setIngredients] = useState<IngredientRow[]>(() => [
     emptyIngredient(),
   ]);
+  
+  useEffect(() => {
+    if (!medication) return;
+    setMedicationName(medication.medicationName);
+    setManufacturer(medication.manufacturer);
+    setCategory(medication.category);
+    setPresentationFormat(medication.presentationFormat);
+    setIngredients(medication.activeIngredient.map(item => ({
+      id: crypto.randomUUID(), name: item.name, dosage: String(item.dosage), unitMeasurement: item.unitMeasurement,
+    })));
+  }, [medication]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -159,7 +172,7 @@ export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
     setIsSaving(true);
     setError('');
     try {
-      const medication = await medicationService.create({
+      const request = {
         medicationName: medicationName.trim(),
         manufacturer: manufacturer.trim(),
         category,
@@ -169,8 +182,13 @@ export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
           dosage: dosages[index],
           unitMeasurement: row.unitMeasurement,
         })),
-      });
-      onCreated(medication);
+      };
+      if (medication) {
+        const updated = await medicationService.update(medication.id, request);
+        onUpdate(updated ?? { ...medication, ...request });
+      } else {
+        onCreated(await medicationService.create(request));
+      }
     } catch (failure: unknown) {
       const response = isAxiosError<{
         code?: string;
@@ -241,7 +259,7 @@ export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
           data-testid='medications-dialog-title'
           className='border-b-2 border-ui-border px-6 py-3 text-center text-xl font-bold'
         >
-          Novo medicamento
+          {medication ? 'Editar medicamento' : 'Novo medicamento'}
         </h2>
         <form
           onSubmit={handleSubmit}
@@ -419,7 +437,7 @@ export const MedicationDialog = ({ options, onClose, onCreated }: Props) => {
               disabled={isSaving}
               className='min-h-[46px] border-2 border-ui-button bg-ui-button text-white hover:bg-[#0a8c55]'
             >
-              {isSaving ? 'Cadastrando...' : 'Cadastrar'}
+              {isSaving ? (medication ? 'Salvando...' : 'Cadastrando...') : (medication ? 'Salvar alterações' : 'Cadastrar')}
             </Button>
           </div>
         </form>

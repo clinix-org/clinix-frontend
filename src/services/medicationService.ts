@@ -52,4 +52,8 @@ export const medicationService = {
     const { data } = await api.post<Medication>('/medications', request);
     return data;
   },
+  async update(id: number, request: MedicationRequest): Promise<Medication | undefined> {
+    const { data } = await api.put<Medication | undefined>(`/medications/${id}`, request);
+    return data;
+  },
 };
