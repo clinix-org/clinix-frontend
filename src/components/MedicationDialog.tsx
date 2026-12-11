@@ -5,6 +5,7 @@ import { WarningToast } from './WarningToast';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { parseMedicationDosage } from '../utils/medicationDosage';
+import { useNavigate } from 'react-router-dom';
 import {
   medicationService,
   type Medication,
@@ -184,8 +185,8 @@ export const MedicationDialog = ({ options, onClose, onCreated, onUpdate, medica
         })),
       };
       if (medication) {
-        const updated = await medicationService.update(medication.id, request);
-        onUpdate(updated ?? { ...medication, ...request });
+        const updated = await medicationService.update(medication.id, request, medication.updatedAt);
+        onUpdate(updated ?? { ...request, ...medication });
       } else {
         onCreated(await medicationService.create(request));
       }

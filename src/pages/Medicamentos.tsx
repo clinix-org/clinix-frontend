@@ -15,6 +15,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import { useAuth } from '../context/useAuth';
 import { MedicationDialog } from '../components/MedicationDialog';
 import { SuccessToast } from '../components/SuccessToast';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   medicationService,
   type MedicationOptions,
@@ -34,6 +35,8 @@ interface Medication {
   status: string,
   createdAt: string,
   createdBy: string,
+  updatedAt: string,
+  updatedBy: string,
 }
 
 interface activeIngredient {
@@ -52,6 +55,8 @@ export const Medicamentos = () => {
   const [optionsRetry, setOptionsRetry] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedMedicamento, setSelectedMedicamento] = useState<Medication | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,14 +73,18 @@ export const Medicamentos = () => {
           setOptionsError('Não foi possível carregar as opções de cadastro.');
         }
       });
+
     return () => controller.abort();
-  }, [optionsRetry]);
+  }, [optionsRetry], );
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
   const { medicamentos, pagination, isLoading, error } = useSelector(
     (state: RootState) => state.medicamento,
   );
+  useEffect(() => {
+    setRefreshKey(val=>val+1);
+  }, [location.key]);
 
   useMedicamentoFilter({
     pageNumber: currentPage,
@@ -354,7 +363,7 @@ export const Medicamentos = () => {
         <MedicationDialog
           options={options}
           medication={isUpdateOpen ? selectedMedicamento : null}
-          onClose={() => { setIsCreateOpen(false); setIsUpdateOpen(false); setSelectedMedicamento(null); }}
+          onClose={() => { setIsCreateOpen(false); setIsUpdateOpen(false); setSelectedMedicamento(null); navigate('/medicamentos'); }}
           onCreated={async medication => {
             const presentation =
               options.presentationFormats.find(
@@ -416,6 +425,17 @@ export const Medicamentos = () => {
             }
           }}
           onUpdate={async medication => {
+            if (typeof medication === 'string') {
+              if(medication === 'Nenhum dado foi alterado.')
+              {
+                toast.warn(
+                  <span data-testid='medications-page-location-warning'>
+                    {medication}
+                  </span>,
+                );
+                return;
+              }
+            }
             dispatch({ type: 'UPDATE_MEDICAMENTO', payload: medication });
             setIsUpdateOpen(false);
             setSelectedMedicamento(null);
@@ -429,6 +449,7 @@ export const Medicamentos = () => {
                   `${ingredient.dosage.toLocaleString('pt-BR', { maximumFractionDigits: 6 })} ${ingredient.unitMeasurement}`,
               )
               .join(' + ');
+
             setIsCreateOpen(false);
             setSearchTerm('');
             toast(SuccessToast, {
