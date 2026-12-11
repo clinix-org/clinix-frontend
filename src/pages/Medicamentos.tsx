@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../store/reducers/store';
 import { Plus } from 'lucide-react';
 import { DataPageToolbar } from '../components/DataPageToolbar';
@@ -7,12 +7,15 @@ import { PageSurface } from '../components/PageSurface';
 import { PaginationBar } from '../components/PaginationBar';
 import { useMedicamentoFilter } from '../components/hooks/useMedicamentoFilter';
 import { OutlinePill, StatusPill } from '../components/StatusPill';
-
+import editIcon from '../assets/icon_edit.svg';
+import visibilityIcon from '../assets/icon_visibility.svg';
+import deleteIcon from '../assets/icon_delete.svg';
 import { isCancel } from 'axios';
 import { ToastContainer, toast } from 'react-toastify';
 import { useAuth } from '../context/useAuth';
 import { MedicationDialog } from '../components/MedicationDialog';
 import { SuccessToast } from '../components/SuccessToast';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   medicationService,
   type MedicationOptions,
@@ -21,13 +24,40 @@ import {
 const DEFAULT_ITEMS_PER_PAGE = 10;
 const ITEMS_PER_PAGE_OPTIONS = [5, 10, 20, 50];
 
+interface Medication {
+  id: number,
+  activeIngredient: activeIngredient[],
+  medicationName: string,
+  manufacturer: string,
+  category: string,
+  presentationFormat: string,
+  quantity: number,
+  status: string,
+  createdAt: string,
+  createdBy: string,
+  updatedAt: string,
+  updatedBy: string,
+}
+
+interface activeIngredient {
+  name: string,
+  dosage: number,
+  unitMeasurement: string,
+}
+
 export const Medicamentos = () => {
+  const dispatch = useDispatch();
   const { hasRole } = useAuth();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const [options, setOptions] = useState<MedicationOptions | null>(null);
   const [optionsError, setOptionsError] = useState('');
   const [optionsRetry, setOptionsRetry] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedMedicamento, setSelectedMedicamento] = useState<Medication | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+
   useEffect(() => {
     const controller = new AbortController();
     medicationService
@@ -43,14 +73,18 @@ export const Medicamentos = () => {
           setOptionsError('Não foi possível carregar as opções de cadastro.');
         }
       });
+
     return () => controller.abort();
-  }, [optionsRetry]);
+  }, [optionsRetry], );
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
   const { medicamentos, pagination, isLoading, error } = useSelector(
     (state: RootState) => state.medicamento,
   );
+  useEffect(() => {
+    setRefreshKey(val=>val+1);
+  }, [location.key]);
 
   useMedicamentoFilter({
     pageNumber: currentPage,
@@ -162,6 +196,7 @@ export const Medicamentos = () => {
             {!isLoading &&
               !error &&
               medicamentos.map(medicamento => (
+                
                 <tr
                   key={medicamento.id}
                   data-testid={`medications-row-${medicamento.id}`}
@@ -225,6 +260,53 @@ export const Medicamentos = () => {
                         : 'Indisponível'}
                     </StatusPill>
                   </td>
+                  <td>
+                    <img
+                      src={visibilityIcon}
+                      alt="Visibility"
+                      title="visibility"
+                      style={{
+                            width: '20px',
+                            height: '20px',
+                            cursor: 'pointer'
+                        }}
+                    />
+                  </td>
+                  {hasRole('ADMIN') && (
+                    <>
+                      <td>
+                        <img
+                          src={editIcon}
+                          alt="Edit"
+                          title="Edit"
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            cursor: 'pointer'
+                          }}
+                          onClick={()=>{
+                            setSelectedMedicamento(medicamento);
+                            setIsUpdateOpen(true);
+                          }}
+                        />
+                      </td>
+                      <td>
+                      <img
+                        src={deleteIcon}
+                        alt="Delete"
+                        title="Delete"
+                        style={{
+                            width: '20px',
+                            height: '20px',
+                            cursor: 'pointer'
+                        }}
+                        onClick={()=>{
+                          
+                        }}
+                        />
+                      </td>                    
+                    </>
+                  )} 
                 </tr>
               ))}
 
@@ -277,10 +359,11 @@ export const Medicamentos = () => {
         onPageClick={setCurrentPage}
         onPreviousPage={() => setCurrentPage(page => Math.max(1, page - 1))}
       />
-      {isCreateOpen && options && hasRole('ADMIN') && (
+      {((isCreateOpen && options && hasRole('ADMIN'))||(isUpdateOpen && options && hasRole('ADMIN'))) && (
         <MedicationDialog
           options={options}
-          onClose={() => setIsCreateOpen(false)}
+          medication={isUpdateOpen ? selectedMedicamento : null}
+          onClose={() => { setIsCreateOpen(false); setIsUpdateOpen(false); setSelectedMedicamento(null); navigate('/medicamentos'); }}
           onCreated={async medication => {
             const presentation =
               options.presentationFormats.find(
@@ -335,6 +418,79 @@ export const Medicamentos = () => {
                 <span data-testid='medications-page-location-warning'>
                   Medicamento cadastrado, mas não foi possível localizar a
                   página. Atualize a listagem.
+                </span>,
+              );
+            } finally {
+              setRefreshKey(value => value + 1);
+            }
+          }}
+          onUpdate={async medication => {
+            if (typeof medication === 'string') {
+              if(medication === 'Nenhum dado foi alterado.')
+              {
+                toast.warn(
+                  <span data-testid='medications-page-location-warning'>
+                    {medication}
+                  </span>,
+                );
+                return;
+              }
+            }
+            dispatch({ type: 'UPDATE_MEDICAMENTO', payload: medication });
+            setIsUpdateOpen(false);
+            setSelectedMedicamento(null);
+            const presentation =
+              options.presentationFormats.find(
+                option => option.value === medication.presentationFormat,
+              )?.label ?? medication.presentationFormat;
+            const dosage = medication.activeIngredient
+              .map(
+                ingredient =>
+                  `${ingredient.dosage.toLocaleString('pt-BR', { maximumFractionDigits: 6 })} ${ingredient.unitMeasurement}`,
+              )
+              .join(' + ');
+
+            setIsCreateOpen(false);
+            setSearchTerm('');
+            toast(SuccessToast, {
+              data: {
+                message: (
+                  <>
+                    Medicamento{' '}
+                    <strong>
+                      {medication.medicationName} (
+                      {presentation.toLocaleLowerCase('pt-BR')}, {dosage})
+                    </strong>{' '}
+                    atualizado com sucesso.
+                  </>
+                ),
+                testId: 'medications-success-toast',
+              },
+              position: 'bottom-right',
+              autoClose: 5000,
+              hideProgressBar: true,
+              closeButton: false,
+              closeOnClick: false,
+              pauseOnHover: true,
+              pauseOnFocusLoss: true,
+              role: 'status',
+              style: {
+                padding: 0,
+                width: '100%',
+                minHeight: 0,
+                background: 'transparent',
+                boxShadow: 'none',
+                borderRadius: 6,
+              },
+            });
+            try {
+              setRefreshKey(value => value + 1);
+            } catch {
+              setCurrentPage(1);
+              toast.warn(
+                <span data-testid='medications-page-location-warning'>
+                  Medicamento atualizado, mas não foi possível atualizar a
+                  listagem. Atualize a página.
                 </span>,
               );
             } finally {
