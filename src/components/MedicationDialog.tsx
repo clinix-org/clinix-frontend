@@ -5,7 +5,6 @@ import { WarningToast } from './WarningToast';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { parseMedicationDosage } from '../utils/medicationDosage';
-import { useNavigate } from 'react-router-dom';
 import {
   medicationService,
   type Medication,

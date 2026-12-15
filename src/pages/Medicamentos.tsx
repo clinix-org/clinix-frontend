@@ -426,19 +426,18 @@ export const Medicamentos = () => {
           }}
           onUpdate={async medication => {
             if (typeof medication === 'string') {
-              if(medication === 'Nenhum dado foi alterado.')
-              {
-                toast.warn(
-                  <span data-testid='medications-page-location-warning'>
-                    {medication}
-                  </span>,
-                );
-                return;
-              }
+              toast.warn(
+                <span data-testid='medications-page-location-warning'>
+                  {medication}
+                </span>,
+              );
+              return;
             }
+
             dispatch({ type: 'UPDATE_MEDICAMENTO', payload: medication });
             setIsUpdateOpen(false);
             setSelectedMedicamento(null);
+
             const presentation =
               options.presentationFormats.find(
                 option => option.value === medication.presentationFormat,
@@ -450,8 +449,8 @@ export const Medicamentos = () => {
               )
               .join(' + ');
 
-            setIsCreateOpen(false);
             setSearchTerm('');
+            setRefreshKey(value => value + 1);
             toast(SuccessToast, {
               data: {
                 message: (
@@ -483,19 +482,6 @@ export const Medicamentos = () => {
                 borderRadius: 6,
               },
             });
-            try {
-              setRefreshKey(value => value + 1);
-            } catch {
-              setCurrentPage(1);
-              toast.warn(
-                <span data-testid='medications-page-location-warning'>
-                  Medicamento atualizado, mas não foi possível atualizar a
-                  listagem. Atualize a página.
-                </span>,
-              );
-            } finally {
-              setRefreshKey(value => value + 1);
-            }
           }}
         />
       )}
