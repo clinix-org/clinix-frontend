@@ -20,6 +20,8 @@ export interface Medication extends MedicationRequest {
   status: string;
   createdAt: string;
   createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 export interface MedicationOption {
@@ -50,6 +52,12 @@ export const medicationService = {
   },
   async create(request: MedicationRequest): Promise<Medication> {
     const { data } = await api.post<Medication>('/medications', request);
+    return data;
+  },
+  async update(id: number, request: MedicationRequest, updatedAt: string): Promise<Medication | undefined> {
+    const { data } = await api.put<Medication | undefined>(`/medications/${id}`, request, {
+      params: {updatedAt},
+    });
     return data;
   },
 };

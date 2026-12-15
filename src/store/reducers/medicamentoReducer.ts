@@ -43,6 +43,11 @@ export const medicamentoReducer = (
   action: UnknownAction,
 ): MedicamentoState => {
   switch (action.type) {
+    case 'UPDATE_MEDICAMENTO': {
+      const medication = action.payload as Medicamento;
+      return { ...state, medicamentos: state.medicamentos.map(
+        item => item.id === medication.id ? medication : item) };
+    }
     case 'MEDICAMENTOS_FETCH_START':
       return { ...state, isLoading: true, error: null };
     case 'FETCH_MEDICAMENTOS': {
